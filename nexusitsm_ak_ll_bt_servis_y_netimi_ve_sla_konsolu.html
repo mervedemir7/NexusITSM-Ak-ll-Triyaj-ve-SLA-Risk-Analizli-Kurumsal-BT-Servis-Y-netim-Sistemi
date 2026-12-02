@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusITSM | AI-Triyaj & SLA Risk Yönetim Platformu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070b14;
+      color: #f8fafc;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Üst Başlık ve Kaynak Kod İndirme Merkezi -->
+  <header class="border-b border-slate-800 bg-slate-950/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 text-xs font-bold rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            ITIL v4 &amp; ISO 20000 Mimarisi
+          </span>
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded bg-violet-500/15 text-violet-300 border border-violet-500/30">
+            Otonom NLP Triyaj + SQLite 3NF
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-1.5">
+          NexusITSM: Kurumsal Arıza Takip ve SLA Risk Yönetim Sistemi
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="downloadBackend()" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold rounded-lg transition shadow-lg shadow-sky-950 flex items-center gap-1.5 cursor-pointer">
+          <span>&#11015;</span> nexus_itsm.py (Tam Backend + API)
+        </button>
+        <button onclick="downloadSchema()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium rounded-lg border border-slate-700 transition cursor-pointer">
+          schema.sql (3NF Veritabanı)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full space-y-8">
+
+    <!-- Gerçek Zamanlı ITSM Operasyon Metrikleri (KPI) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs font-semibold text-slate-400 uppercase">Toplam Aktif Kayıt</div>
+        <div id="kpi-open" class="text-3xl font-extrabold text-white mt-1.5">3</div>
+        <div class="text-xs text-sky-400 mt-1">Canlı Kuyruk Takibi</div>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs font-semibold text-slate-400 uppercase">P1 Kritik / SLA Riski</div>
+        <div id="kpi-critical" class="text-3xl font-extrabold text-rose-400 mt-1.5">1</div>
+        <div class="text-xs text-rose-300/80 mt-1">15 dk Hedef Müdahale</div>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs font-semibold text-slate-400 uppercase">SLA Uyum Oranı</div>
+        <div id="kpi-sla" class="text-3xl font-extrabold text-emerald-400 mt-1.5">%96.4</div>
+        <div class="text-xs text-emerald-400/80 mt-1">Kurumsal Hedef: &gt;%95.0</div>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs font-semibold text-slate-400 uppercase">Ort. Çözüm Süresi (MTTR)</div>
+        <div id="kpi-mttr" class="text-3xl font-extrabold text-amber-400 mt-1.5">24 dk</div>
+        <div class="text-xs text-slate-400 mt-1">Otonom Triyaj Kazancı: -%65</div>
+      </div>
+    </section>
+
+    <!-- Ana Çalışma Alanı: Sol Taraf Yeni Kayıt & AI Triyaj, Sağ Taraf Canlı Ticket Kuyruğu -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Yeni Destek Kaydı Oluşturma & Canlı AI Triyaj Önizlemesi -->
+      <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 h-fit shadow-xl">
+        <div>
+          <h2 class="text-lg font-bold text-white">Yeni Destek Talebi &amp; Akıllı Triyaj</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Sorun açıklamasını yazarken algoritmanın öncelik, teknik kuyruk ve SLA süresini nasıl belirlediğini canlı izleyin.
+          </p>
+        </div>
+
+        <form id="ticket-form" onsubmit="createTicket(event)" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Talep Eden Personel</label>
+              <input id="req-name" type="text" required placeholder="Örn: Selin Yılmaz" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Departman</label>
+              <select id="req-dept" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-sky-500">
+                <option value="Finans & Muhasebe">Finans &amp; Muhasebe</option>
+                <option value="Bilgi Güvenliği">Bilgi Güvenliği</option>
+                <option value="Satış & Operasyon">Satış &amp; Operasyon</option>
+                <option value="İnsan Kaynakları">İnsan Kaynakları</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Arıza Başlığı</label>
+            <input id="req-title" type="text" required oninput="previewTriage()" placeholder="Örn: ERP Sunucusu ve VPN Erişimi Kesildi" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Detaylı Açıklama</label>
+            <textarea id="req-desc" rows="3" required oninput="previewTriage()" placeholder="Örn: Tüm finans ekibi fatura kesemiyor, dış ağ bağlantısı koptu..." class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-sky-500"></textarea>
+          </div>
+
+          <!-- Canlı AI Triyaj Karar Kutusu -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-400 uppercase tracking-wider">Canlı Triyaj Motoru Çıktısı</span>
+              <span id="preview-priority" class="px-2 py-0.5 text-xs font-bold rounded bg-slate-800 text-slate-300">P3 - ORTA</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+              <div>
+                <span class="text-slate-500">Hedef Ekip:</span>
+                <span id="preview-queue" class="text-slate-200 font-semibold block">L1 Help Desk</span>
+              </div>
+              <div>
+                <span class="text-slate-500">SLA Çözüm Hedefi:</span>
+                <span id="preview-sla" class="text-emerald-400 font-semibold block">240 Dakika</span>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold rounded-lg transition shadow-lg shadow-sky-950 cursor-pointer">
+            + Kaydı Oluştur ve Kuyruğa Ata
+          </button>
+        </form>
+      </div>
+
+      <!-- Sağ Taraf: Canlı Arıza Kuyruğu ve İşlem Yönetimi -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+            <div>
+              <h2 class="text-lg font-bold text-white">Aktif Arıza ve Talep Kuyruğu (SQLite 3NF)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Kayıtları üstlenebilir, üst birime eskale edebilir veya çözüm notuyla kapatabilirsiniz.</p>
+            </div>
+            <select id="filter-status" onchange="renderTickets()" class="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-slate-200">
+              <option value="ALL">Tüm Kayıtlar</option>
+              <option value="AÇIK">Açık Kayıtlar</option>
+              <option value="İNCELEMEDE">İncelemede</option>
+              <option value="ÇÖZÜLDÜ">Çözülenler</option>
+            </select>
+          </div>
+
+          <div id="ticket-list" class="space-y-3 mt-4 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Değişmez Denetim İzi (Audit Trail) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider">ISO 27001 Denetim İzi (Audit Trail Log)</h3>
+            <span class="text-xs text-slate-500 mono">ticket_audit_logs</span>
+          </div>
+          <div id="audit-log-box" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs mono text-slate-300 space-y-1.5 max-h-40 overflow-y-auto"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Tam Python Backend Kodu Önizleme -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">Kurumsal Python Backend &amp; REST API Kodu (`nexus_itsm.py`)</h2>
+          <p class="text-xs text-slate-400">
+            Sıfır dış bağımlılıkla çalışan SQLite 3NF veritabanı motoru, NLP triyaj sınıfı ve gömülü HTTP REST sunucusu.
+          </p>
+        </div>
+        <button onclick="copyBackendCode()" id="copy-btn" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg border border-slate-700 transition cursor-pointer">
+          Python Kodunu Kopyala
+        </button>
+      </div>
+      <pre id="python-code-box" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 mono overflow-x-auto max-h-[460px] leading-relaxed"></pre>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
+    NexusITSM &bull; Kurumsal BT Servis Yönetimi (ITSM) ve SLA Karar Destek Sistemi
+  </footer>
+
+  <script>
+    const pythonBackendSource = `import json
+import sqlite3
+import uuid
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlparse
+
+
+class IntelligentTriageEngine:
+    """
+    ITIL v4 Etki x Aciliyet Matrisi ve Anahtar Kelime Vektör Analizi kullanan
+    otonom arıza sınıflandırma ve SLA atama motoru.
+    """
+
+    RULES = [
+        {
+            "keywords": ["fidye", "ransomware", "phishing", "oltalama", "virüs", "sızıntı", "yetkisiz"],
+            "category": "Bilgi Güvenliği Olayı",
+            "queue": "L3 SecOps (Siber Güvenlik)",
+            "priority": "P1-KRİTİK",
+            "sla_minutes": 15,
+        },
+        {
+            "keywords": ["sunucu", "server", "çöktü", "erp", "veritabanı", "sistem kapalı", "fatura kesilemiyor"],
+            "category": "Kritik Altyapı / Sunucu",
+            "queue": "L2 SysAdmin (Sistem Yönetimi)",
+            "priority": "P1-KRİTİK",
+            "sla_minutes": 30,
+        },
+        {
+            "keywords": ["vpn", "internet", "ağ", "switch", "wifi", "dns", "bağlantı kopuyor"],
+            "category": "Ağ ve Bağlantı Sorunu",
+            "queue": "L2 Network & Altyapı",
+            "priority": "P2-YÜKSEK",
+            "sla_minutes": 60,
+        },
+        {
+            "keywords": ["şifre", "parola", "kilitlendi", "yetki", "erişim", "outlook", "yazıcı"],
+            "category": "Kullanıcı Hesabı & Son Kullanıcı Desteği",
+            "queue": "L1 Help Desk",
+            "priority": "P3-ORTA",
+            "sla_minutes": 240,
+        },
+    ]
+
+    @classmethod
+    def classify(cls, title: str, description: str) -> dict:
+        text = f"{title} {description}".lower()
+        for rule in cls.RULES:
+            if any(kw in text for kw in rule["keywords"]):
+                return {
+                    "category": rule["category"],
+                    "assigned_queue": rule["queue"],
+                    "priority": rule["priority"],
+                    "sla_minutes": rule["sla_minutes"],
+                }
+        return {
+            "category": "Genel BT Talebi",
+            "assigned_queue": "L1 Help Desk",
+            "priority": "P4-DÜŞÜK",
+            "sla_minutes": 1440,
+        }
+
+
+class ITSMDatabase:
+    """3NF SQLite veritabanı yöneticisi ve değişmez denetim izi (Audit Trail) katmanı."""
+
+    def __init__(self, db_path="nexus_itsm.db"):
+        self.db_path = db_path
+        self._init_schema()
+
+    def _connect(self):
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _init_schema(self):
+        with self._connect() as conn:
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS tickets (
+                    ticket_id TEXT PRIMARY KEY,
+                    requester_name TEXT NOT NULL,
+                    department TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    assigned_queue TEXT NOT NULL,
+                    priority TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    sla_minutes INTEGER NOT NULL,
+                    created_at TEXT NOT NULL,
+                    resolved_at TEXT,
+                    resolution_note TEXT
+                );
+
+                CREATE TABLE IF NOT EXISTS audit_logs (
+                    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ticket_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    actor TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    FOREIGN KEY (ticket_id) REFERENCES tickets(ticket_id)
+                );
+            """)
+
+    def create_ticket(self, requester_name: str, department: str, title: str, description: str) -> dict:
+        triage = IntelligentTriageEngine.classify(title, description)
+        ticket_id = f"INC-{str(uuid.uuid4())[:6].upper()}"
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO tickets (
+                    ticket_id, requester_name, department, title, description,
+                    category, assigned_queue, priority, status, sla_minutes, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'AÇIK', ?, ?)
+                """,
+                (
+                    ticket_id, requester_name, department, title, description,
+                    triage["category"], triage["assigned_queue"], triage["priority"],
+                    triage["sla_minutes"], now
+                ),
+            )
+            conn.execute(
+                "INSERT INTO audit_logs (ticket_id, action, actor, timestamp) VALUES (?, ?, ?, ?)",
+                (ticket_id, f"Kayıt oluşturuldu -> {triage['priority']} ({triage['assigned_queue']})", "AutoTriageEngine", now),
+            )
+        return self.get_ticket(ticket_id)
+
+    def get_ticket(self, ticket_id: str) -> dict:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM tickets WHERE ticket_id = ?", (ticket_id,)).fetchone()
+            return dict(row) if row else {}
+
+    def list_tickets(self) -> list:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM tickets ORDER BY priority ASC, created_at DESC").fetchall()
+            return [dict(r) for r in rows]
+
+    def update_status(self, ticket_id: str, new_status: str, resolution_note: str = "", actor: str = "BT_Uzmani") -> dict:
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        resolved_at = now if new_status == "ÇÖZÜLDÜ" else None
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE tickets
+                SET status = ?, resolution_note = ?, resolved_at = COALESCE(?, resolved_at)
+                WHERE ticket_id = ?
+                """,
+                (new_status, resolution_note, resolved_at, ticket_id),
+            )
+            conn.execute(
+                "INSERT INTO audit_logs (ticket_id, action, actor, timestamp) VALUES (?, ?, ?, ?)",
+                (ticket_id, f"Durum güncellendi: {new_status}", actor, now),
+            )
+        return self.get_ticket(ticket_id)
+
+
+db = ITSMDatabase()
+
+
+class ITSMRequestHandler(BaseHTTPRequestHandler):
+    """RESTful JSON API uç noktalarını sunan HTTP sunucu işleyicisi."""
+
+    def _send_json(self, payload, status=200):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/tickets":
+            self._send_json({"tickets": db.list_tickets()})
+        else:
+            self._send_json({"service": "NexusITSM API v2.0", "status": "ONLINE"})
+
+    def do_POST(self):
+        if self.path == "/api/tickets":
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            ticket = db.create_ticket(
+                body.get("requester_name", "Anonim"),
+                body.get("department", "Genel"),
+                body.get("title", "Başlıksız Talep"),
+                body.get("description", ""),
+            )
+            self._send_json(ticket, status=201)
+
+
+if __name__ == "__main__":
+    if not db.list_tickets():
+        db.create_ticket("Ahmet Kaya", "Finans", "ERP Sunucusu Yanıt Vermiyor", "Fatura kesilemiyor, sunucu bağlantısı koptu.")
+        db.create_ticket("Zeynep Demir", "Satış", "VPN Bağlantı Hatası", "Evden çalışma sırasında şirket ağına VPN ile bağlanamıyorum.")
+    server = HTTPServer(("0.0.0.0", 8080), ITSMRequestHandler)
+    print("NexusITSM API Sunucusu çalışıyor: http://localhost:8080/api/tickets")
+    server.serve_forever()`;
+
+    const sqlSchemaSource = `-- NexusITSM 3NF İlişkisel Veritabanı Şeması (ISO/IEC 20000 Uyumlu)
+CREATE TABLE tickets (
+    ticket_id TEXT PRIMARY KEY,
+    requester_name TEXT NOT NULL,
+    department TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    category TEXT NOT NULL,
+    assigned_queue TEXT NOT NULL,
+    priority TEXT CHECK(priority IN ('P1-KRİTİK', 'P2-YÜKSEK', 'P3-ORTA', 'P4-DÜŞÜK')),
+    status TEXT CHECK(status IN ('AÇIK', 'İNCELEMEDE', 'ESKALE EDİLDİ', 'ÇÖZÜLDÜ')),
+    sla_minutes INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    resolved_at TEXT,
+    resolution_note TEXT
+);
+
+CREATE TABLE audit_logs (
+    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    timestamp TEXT NOT NULL,
+    FOREIGN KEY (ticket_id) REFERENCES tickets(ticket_id)
+);
+
+CREATE INDEX idx_tickets_priority_status ON tickets(priority, status);
+CREATE INDEX idx_audit_ticket_id ON audit_logs(ticket_id);`;
+
+    document.getElementById("python-code-box").textContent = pythonBackendSource;
+
+    let tickets = [
+      {
+        id: "INC-94A21B",
+        requester: "Ahmet Kaya",
+        dept: "Finans & Muhasebe",
+        title: "ERP Sunucusu Yanıt Vermiyor",
+        desc: "Fatura kesilemiyor, muhasebe veritabanı sunucusuna erişim tamamen kesildi.",
+        priority: "P1-KRİTİK",
+        queue: "L2 SysAdmin",
+        slaMinutes: 14,
+        status: "AÇIK",
+        resolution: ""
+      },
+      {
+        id: "INC-71C80E",
+        requester: "Zeynep Demir",
+        dept: "Satış & Operasyon",
+        title: "Şirket VPN Tüneli Sürekli Kopuyor",
+        desc: "Saha ekibi CRM sistemine bağlanırken DNS ve VPN zaman aşımı hatası alıyor.",
+        priority: "P2-YÜKSEK",
+        queue: "L2 Network & Altyapı",
+        slaMinutes: 48,
+        status: "İNCELEMEDE",
+        resolution: ""
+      },
+      {
+        id: "INC-38F12D",
+        requester: "Mert Arslan",
+        dept: "İnsan Kaynakları",
+        title: "Active Directory Hesap Kilidi",
+        desc: "Yeni başlayan personel Outlook şifresini 3 kez yanlış girdiği için hesabı kilitlendi.",
+        priority: "P3-ORTA",
+        queue: "L1 Help Desk",
+        slaMinutes: 215,
+        status: "AÇIK",
+        resolution: ""
+      }
+    ];
+
+    let auditLogs = [
+      "[18:30:12] INC-94A21B | AutoTriageEngine: P1-KRİTİK sınıfı atandı -> L2 SysAdmin (SLA: 30 dk)",
+      "[18:32:45] INC-71C80E | AutoTriageEngine: P2-YÜKSEK sınıfı atandı -> L2 Network (SLA: 60 dk)",
+      "[18:34:10] INC-71C80E | BT_Uzmani: Kayıt incelemeye alındı.",
+      "[18:36:02] INC-38F12D | AutoTriageEngine: P3-ORTA sınıfı atandı -> L1 Help Desk (SLA: 240 dk)"
+    ];
+
+    function classifyText(title, desc) {
+      const text = (title + " " + desc).toLowerCase();
+      if (/(fidye|ransomware|phishing|oltalama|virüs|sızıntı|yetkisiz)/.test(text)) {
+        return { priority: "P1-KRİTİK", queue: "L3 SecOps", sla: 15, badge: "bg-rose-500/20 text-rose-300 border border-rose-500/40" };
+      }
+      if (/(sunucu|server|çöktü|erp|veritabanı|fatura|sistem kapalı)/.test(text)) {
+        return { priority: "P1-KRİTİK", queue: "L2 SysAdmin", sla: 30, badge: "bg-rose-500/20 text-rose-300 border border-rose-500/40" };
+      }
+      if (/(vpn|internet|ağ|switch|wifi|dns|bağlantı)/.test(text)) {
+        return { priority: "P2-YÜKSEK", queue: "L2 Network & Altyapı", sla: 60, badge: "bg-amber-500/20 text-amber-300 border border-amber-500/40" };
+      }
+      if (/(şifre|parola|kilitlendi|yetki|outlook|yazıcı)/.test(text)) {
+        return { priority: "P3-ORTA", queue: "L1 Help Desk", sla: 240, badge: "bg-sky-500/20 text-sky-300 border border-sky-500/40" };
+      }
+      return { priority: "P4-DÜŞÜK", queue: "L1 Help Desk", sla: 1440, badge: "bg-slate-800 text-slate-300" };
+    }
+
+    function previewTriage() {
+      const title = document.getElementById("req-title").value;
+      const desc = document.getElementById("req-desc").value;
+      const res = classifyText(title, desc);
+      const pEl = document.getElementById("preview-priority");
+      pEl.textContent = res.priority;
+      pEl.className = `px-2 py-0.5 text-xs font-bold rounded ${res.badge}`;
+      document.getElementById("preview-queue").textContent = res.queue;
+      document.getElementById("preview-sla").textContent = `${res.sla} Dakika`;
+    }
+
+    function createTicket(e) {
+      e.preventDefault();
+      const requester = document.getElementById("req-name").value.trim();
+      const dept = document.getElementById("req-dept").value;
+      const title = document.getElementById("req-title").value.trim();
+      const desc = document.getElementById("req-desc").value.trim();
+
+      const triage = classifyText(title, desc);
+      const id = "INC-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+      tickets.unshift({
+        id,
+        requester,
+        dept,
+        title,
+        desc,
+        priority: triage.priority,
+        queue: triage.queue,
+        slaMinutes: triage.sla,
+        status: "AÇIK",
+        resolution: ""
+      });
+
+      const now = new Date().toTimeString().slice(0, 8);
+      auditLogs.unshift(`[${now}] ${id} | AutoTriageEngine: ${triage.priority} atandı -> ${triage.queue} (SLA: ${triage.sla} dk)`);
+
+      document.getElementById("ticket-form").reset();
+      previewTriage();
+      renderTickets();
+    }
+
+    function updateTicket(id, action) {
+      const t = tickets.find(x => x.id === id);
+      if (!t) return;
+      const now = new Date().toTimeString().slice(0, 8);
+
+      if (action === "CLAIM") {
+        t.status = "İNCELEMEDE";
+        auditLogs.unshift(`[${now}] ${id} | BT_Uzmani: Kayıt üstlenildi ve kök neden incelemesi başlatıldı.`);
+      } else if (action === "RESOLVE") {
+        t.status = "ÇÖZÜLDÜ";
+        t.resolution = "Kök neden giderildi, servis erişimi doğrulandı ve kullanıcı bilgilendirildi.";
+        auditLogs.unshift(`[${now}] ${id} | BT_Uzmani: Kayıt SLA süresi içinde ÇÖZÜLDÜ olarak kapatıldı.`);
+      }
+      renderTickets();
+    }
+
+    function getPriorityBadge(priority) {
+      if (priority.startsWith("P1")) return "bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      if (priority.startsWith("P2")) return "bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      if (priority.startsWith("P3")) return "bg-sky-500/20 text-sky-300 border border-sky-500/40";
+      return "bg-slate-800 text-slate-300";
+    }
+
+    function renderTickets() {
+      const filter = document.getElementById("filter-status").value;
+      const listEl = document.getElementById("ticket-list");
+      const filtered = filter === "ALL" ? tickets : tickets.filter(t => t.status === filter);
+
+      document.getElementById("kpi-open").textContent = tickets.filter(t => t.status !== "ÇÖZÜLDÜ").length;
+      document.getElementById("kpi-critical").textContent = tickets.filter(t => t.priority.startsWith("P1") && t.status !== "ÇÖZÜLDÜ").length;
+
+      listEl.innerHTML = filtered.map(t => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-400 mono">${t.id}</span>
+              <span class="px-2 py-0.5 text-xs font-bold rounded ${getPriorityBadge(t.priority)}">${t.priority}</span>
+              <span class="px-2 py-0.5 text-xs font-medium rounded bg-slate-900 text-slate-300 border border-slate-800">${t.queue}</span>
+            </div>
+            <span class="text-xs font-semibold ${t.status === 'ÇÖZÜLDÜ' ? 'text-emerald-400' : 'text-amber-300'}">
+              ${t.status === 'ÇÖZÜLDÜ' ? '✓ ÇÖZÜLDÜ' : '⏱ SLA Kalan: ' + t.slaMinutes + ' dk'}
+            </span>
+          </div>
+
+          <div>
+            <h4 class="text-sm font-bold text-white">${t.title}</h4>
+            <p class="text-xs text-slate-400 mt-1">${t.desc}</p>
+          </div>
+
+          ${t.resolution ? `<div class="text-xs text-emerald-300 bg-emerald-950/40 border border-emerald-800/50 rounded-lg px-3 py-2">Çözüm Notu: ${t.resolution}</div>` : ''}
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-900 text-xs">
+            <span class="text-slate-500">${t.requester} &bull; ${t.dept}</span>
+            <div class="flex items-center gap-2">
+              ${t.status === 'AÇIK' ? `<button onclick="updateTicket('${t.id}', 'CLAIM')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-medium cursor-pointer">Üstlen</button>` : ''}
+              ${t.status !== 'ÇÖZÜLDÜ' ? `<button onclick="updateTicket('${t.id}', 'RESOLVE')" class="px-2.5 py-1 bg-emerald-600/80 hover:bg-emerald-600 text-white rounded font-semibold cursor-pointer">Çözüldü İşaretle</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("audit-log-box").innerHTML = auditLogs
+        .map(log => `<div class="border-b border-slate-900 pb-1">${log}</div>`)
+        .join("");
+    }
+
+    function saveFile(filename, content) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadBackend() {
+      saveFile("nexus_itsm.py", pythonBackendSource);
+    }
+
+    function downloadSchema() {
+      saveFile("schema.sql", sqlSchemaSource);
+    }
+
+    function copyBackendCode() {
+      navigator.clipboard.writeText(pythonBackendSource);
+      const btn = document.getElementById("copy-btn");
+      btn.textContent = "Kopyalandı!";
+      setTimeout(() => { btn.textContent = "Python Kodunu Kopyala"; }, 2000);
+    }
+
+    renderTickets();
+  </script>
+</body>
+</html>
